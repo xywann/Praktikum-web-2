@@ -1,5 +1,12 @@
+<?php
+require_once __DIR__ . '/security.php';
+if (empty($_SESSION['logged_in'])) {
+    header('Location: login.php');
+    exit;
+}
+?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <?php include "components/head.php"; ?>
 </head>
@@ -9,16 +16,12 @@
         <div id="content-wrapper" class="d-flex flex-column">
             <div id="content">
                 <?php include "components/nav.php"; ?>
-                <div class="container-fluid">
-                    <?php include "routes.php"; ?>
-                </div>
+                <div class="container-fluid"><?php include "routes.php"; ?></div>
             </div>
             <?php include "components/footer.php"; ?>
         </div>
     </div>
-    <a class="scroll-to-top rounded" href="#page-top">
-        <i class="fas fa-angle-up"></i>
-    </a>
+    <a class="scroll-to-top rounded" href="#page-top"><i class="fas fa-angle-up"></i></a>
     <?php include "components/logout.php"; ?>
     <?php include "components/scripts.php"; ?>
 </body>
