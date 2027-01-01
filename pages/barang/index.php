@@ -3,10 +3,13 @@ require_once 'koneksi.php';
 $stmt = $pdo->query("SELECT barang.*, kategori.nama_kategori
                      FROM barang INNER JOIN kategori ON barang.kategori_id = kategori.id
                      ORDER BY barang.id DESC");
+$pesan = $_GET['pesan'] ?? '';
+$pesanSukses = ['ditambahkan' => 'ditambahkan', 'diperbarui' => 'diperbarui', 'dihapus' => 'dihapus'];
+$berhasil = array_key_exists($pesan, $pesanSukses);
 ?>
-<?php if (isset($_GET['pesan'])): ?>
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        Data berhasil <?= htmlspecialchars($_GET['pesan'], ENT_QUOTES, 'UTF-8'); ?>.
+<?php if ($pesan !== ''): ?>
+    <div class="alert <?= $berhasil ? 'alert-success' : 'alert-warning'; ?> alert-dismissible fade show" role="alert">
+        <?= $berhasil ? 'Data berhasil ' . htmlspecialchars($pesanSukses[$pesan], ENT_QUOTES, 'UTF-8') . '.' : 'Permintaan tidak dapat diproses. Periksa kembali data yang dimasukkan.'; ?>
         <button type="button" class="close" data-dismiss="alert" aria-label="Close"><span aria-hidden="true">&times;</span></button>
     </div>
 <?php endif; ?>
