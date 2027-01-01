@@ -1,0 +1,14 @@
+# Local secrets and machine-specific settings
+/config.local.php
+/.env
+/.env.*
+!/config.example.php
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Runtime files
+*.log
