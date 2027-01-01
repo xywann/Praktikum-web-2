@@ -1,142 +1,55 @@
 <?php
-// 1. Load library dan koneksi
-require '../../vendor/autoload.php'; 
-require '../../koneksi.php';
-
+require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../../koneksi.php';
 use Spipu\Html2Pdf\Html2Pdf;
 
-// 2. Ambil data dari database (Ditambah fitur Filter Kategori)
-if (isset($_GET['id_kategori']) && $_GET['id_kategori'] != '') {
-    $id_kategori = $_GET['id_kategori'];
-    $stmt = $pdo->prepare("SELECT barang.*, kategori.nama_kategori 
-                           FROM barang JOIN kategori ON barang.kategori_id = kategori.id 
-                           WHERE barang.kategori_id = :id_kategori");
-    $stmt->execute(['id_kategori' => $id_kategori]);
+$idKategori = filter_input(INPUT_GET, 'id_kategori', FILTER_VALIDATE_INT);
+if ($idKategori !== null && $idKategori !== false && $idKategori > 0) {
+    $stmt = $pdo->prepare("SELECT barang.*, kategori.nama_kategori FROM barang INNER JOIN kategori ON barang.kategori_id = kategori.id WHERE barang.kategori_id = ? ORDER BY barang.id");
+    $stmt->execute([$idKategori]);
 } else {
-    // Tampilkan semua jika tidak ada filter
-    $stmt = $pdo->query("SELECT barang.*, kategori.nama_kategori 
-                         FROM barang JOIN kategori ON barang.kategori_id = kategori.id");
+    $stmt = $pdo->query("SELECT barang.*, kategori.nama_kategori FROM barang INNER JOIN kategori ON barang.kategori_id = kategori.id ORDER BY barang.id");
 }
-
-$data = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-// 3. Mulai menangkap output HTML
+$data = $stmt->fetchAll();
 ob_start();
 ?>
-
-<page backtop="35mm" backbottom="20mm">
-
+<page backtop="25mm" backbottom="18mm">
     <style>
-        body {
-            font-family: Arial, Helvetica, sans-serif;
-            color: #333;
-            font-size: 12px;
-        }
-        
-        /* Area Header */
-        .page-header {
-            text-align: center;
-            padding-top: 15px;
-            padding-bottom: 15px;
-            border-bottom: 2px solid #2c3e50;
-        }
-        .logo {
-            height: 60px;
-        }
-
-        /* Area Footer */
-        .page-footer {
-            text-align: right;
-            padding-top: 10px;
-            padding-right: 20px;
-            border-top: 1px solid #ddd;
-            font-size: 10px;
-            color: #7f8c8d;
-        }
-
-        /* Tabel UI */
-        table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-        th {
-            background-color: #34495e;
-            color: #ffffff;
-            font-weight: bold;
-            padding: 10px 5px;
-            text-align: center;
-            border: 1px solid #34495e;
-        }
-        td {
-            border: 1px solid #bdc3c7;
-            padding: 8px 5px;
-            vertical-align: middle;
-        }
-        
-        /* Efek Belang-belang untuk Baris (Zebra Striping) */
-        tr.even td { background-color: #f9f9f9; }
-        tr.odd td { background-color: #ffffff; }
-
-        /* Utilitas Teks */
-        .text-center { text-align: center; }
-        .text-right { text-align: right; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #333; font-size: 11px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { background-color: #34495e; color: #fff; font-weight: bold; padding: 8px 5px; text-align: center; border: 1px solid #34495e; }
+        td { border: 1px solid #bdc3c7; padding: 7px 5px; }
+        .text-center { text-align: center; } .text-right { text-align: right; }
     </style>
-
-    <page_header>
-        <div class="page-header">
-            <img src="../../image/Logo Uniska.png" alt="Logo Instansi" class="logo">
-        </div>
-    </page_header>
-
-    <page_footer>
-        <div class="page-footer">
-            Dicetak pada: <?= date('d M Y'); ?> | Halaman [[page_cu]] dari [[page_nb]]
-        </div>
-    </page_footer>
-
-    <h3 style="text-align: center; color: #2c3e50; margin-top: 20px; margin-bottom: 5px;">LAPORAN INVENTARIS BARANG</h3>
-    <p style="text-align: center; font-size: 12px; color: #7f8c8d; margin-bottom: 25px;">Periode Cetak: <?= date('d-m-Y'); ?></p>
-
+    <page_header><div style="text-align:center;border-bottom:2px solid #2c3e50;padding-bottom:8px;"><img src="<?= __DIR__ . '/../../image/Logo Uniska.png'; ?>" style="height:55px;" alt="Logo"></div></page_header>
+    <page_footer><div style="text-align:right;border-top:1px solid #ddd;padding-top:7px;">Dicetak: <?= date('d-m-Y H:i'); ?> | Halaman [[page_cu]] dari [[page_nb]]</div></page_footer>
+    <h3 style="text-align:center;color:#2c3e50;">LAPORAN INVENTARIS BARANG</h3>
+    <p style="text-align:center;">Tanggal Cetak: <?= date('d-m-Y'); ?></p>
     <table>
-        <thead>
-            <tr>
-                <th style="width: 5%;">No</th>
-                <th style="width: 35%;">Nama Barang</th>
-                <th style="width: 25%;">Kategori</th>
-                <th style="width: 20%;">Harga</th>
-                <th style="width: 15%;">Stok</th>
-            </tr>
-        </thead>
+        <thead><tr><th style="width:7%;">No</th><th style="width:35%;">Nama Barang</th><th style="width:25%;">Kategori</th><th style="width:20%;">Harga</th><th style="width:13%;">Stok</th></tr></thead>
         <tbody>
-            <?php 
-            $no = 1;
-            foreach ($data as $index => $row): 
-                $rowClass = ($index % 2 == 0) ? 'even' : 'odd';
-            ?>
-                <tr class="<?= $rowClass ?>">
-                    <td class="text-center"><?= $no++; ?></td>
-                    <td><?= htmlspecialchars($row['nama_barang']); ?></td>
-                    <td class="text-center"><?= htmlspecialchars($row['nama_kategori']); ?></td>
-                    <td class="text-right">Rp <?= number_format($row['harga'], 0, ',', '.'); ?></td>
-                    <td class="text-center"><?= $row['stok']; ?></td>
-                </tr>
-            <?php endforeach; ?>
+        <?php if (!$data): ?><tr><td colspan="5" class="text-center">Belum ada data barang.</td></tr>
+        <?php else: foreach ($data as $i => $row): ?>
+            <tr>
+                <td class="text-center"><?= $i + 1; ?></td>
+                <td><?= htmlspecialchars($row['nama_barang'], ENT_QUOTES, 'UTF-8'); ?></td>
+                <td class="text-center"><?= htmlspecialchars($row['nama_kategori'], ENT_QUOTES, 'UTF-8'); ?></td>
+                <td class="text-right">Rp <?= number_format((float)$row['harga'], 0, ',', '.'); ?></td>
+                <td class="text-center"><?= (int)$row['stok']; ?></td>
+            </tr>
+        <?php endforeach; endif; ?>
         </tbody>
     </table>
-
 </page>
-
 <?php
-// 4. Simpan isi buffer ke variabel HTML
 $html = ob_get_clean();
-
-// 5. Konversi HTML tersebut menjadi File PDF
 try {
-    $html2pdf = new Html2Pdf('P', 'A4', 'en');
-    $html2pdf->pdf->SetDisplayMode('fullpage');
-    $html2pdf->writeHTML($html);
-    $html2pdf->output('Laporan_Barang.pdf');
-} catch (Exception $e) {
-    echo $e->getMessage();
+    $pdf = new Html2Pdf('P', 'A4', 'id');
+    $pdf->pdf->SetDisplayMode('fullpage');
+    $pdf->writeHTML($html);
+    $pdf->output('Laporan_Barang.pdf');
+} catch (Throwable $e) {
+    error_log('PDF generation failed: ' . $e->getMessage());
+    http_response_code(500);
+    echo 'PDF gagal dibuat. Pastikan dependensi Composer dan ekstensi PHP sudah terpasang.';
 }
-?>
